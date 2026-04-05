@@ -15,8 +15,6 @@ class LazyText(object):
     def __mod__(self, other):
         return str(self) % other
 
-    def format(self, *args, **kwargs):
-        return str(self).format(*args, **kwargs)
 
 
 class Translator(object):
@@ -27,8 +25,6 @@ class Translator(object):
     def __call__(self, message, lazy=True, *args, **kwargs):
         return LazyText(message) if lazy else str(LazyText(message))
 
-    def register_translator(self, new_translator):
-        self.real_translator = new_translator
 
 _ = Translator()
 register_translator = _.register_translator

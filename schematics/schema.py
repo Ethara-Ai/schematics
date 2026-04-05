@@ -21,13 +21,7 @@ class Schema(object):
         for field in fields:
             self.append_field(field)
 
-    @property
-    def valid_input_keys(self):
-        return set(itertools.chain(*(t.get_input_keys() for t in itervalues(self.fields))))
 
-    def append_field(self, field):
-        self.fields[field.name] = field.type
-        field.type._setup(field.name, self.model)  # TODO: remove model reference
 
 
 class SchemaOptions(object):
@@ -62,5 +56,3 @@ class Field(object):
         self.name = name
         self.type = field_type
 
-    def is_settable(self):
-        return getattr(self.type, 'fset', None) is not None

@@ -127,22 +127,7 @@ class ModelMeta(type):
         """
         Parses model `Options` class into a `SchemaOptions` instance.
         """
-        options_class = attrs.get('__optionsclass__', schema.SchemaOptions)
-        if 'Options' in attrs:
-            for key, value in inspect.getmembers(attrs['Options']):
-                if key.startswith("__"):
-                    continue
-                elif key.startswith("_"):
-                    extras = options_members.get("extras", {}).copy()
-                    extras.update({key: value})
-                    options_members["extras"] = extras
-                elif key == "roles":
-                    roles = options_members.get("roles", {}).copy()
-                    roles.update(value)
-                    options_members[key] = roles
-                else:
-                    options_members[key] = value
-        return options_class(**options_members)
+        pass
 
 
 class ModelDict(ChainMap):
@@ -156,32 +141,11 @@ class ModelDict(ChainMap):
         self._valid = MappingProxyType(self.__valid)
         super(ModelDict, self).__init__(self._unsafe, self._converted, self._valid)
 
-    @property
-    def unsafe(self):
-        return self._unsafe
 
-    @unsafe.setter
-    def unsafe(self, value):
-        self._unsafe = value
-        self.maps[0] = self._unsafe
 
-    @property
-    def converted(self):
-        return self._converted
 
-    @converted.setter
-    def converted(self, value):
-        self._converted = value
-        self.maps[1] = self._converted
 
-    @property
-    def valid(self):
-        return self._valid
 
-    @valid.setter
-    def valid(self, value):
-        self._valid = MappingProxyType(value)
-        self.maps[2] = self._valid
 
     def __delitem__(self, key):
         did_delete = False
@@ -251,19 +215,7 @@ class Model(object):
             are known to have the right datatypes (e.g., when validating immediately
             after the initial import). Default: True
         """
-        if not self._data.converted and partial:
-            return  # no new input data to validate
-        try:
-            data = self._convert(validate=True,
-                partial=partial, convert=convert, app_data=app_data, **kwargs)
-            self._data.valid = data
-        except DataError as e:
-            valid = dict(self._data.valid)
-            valid.update(e.partial_data)
-            self._data.valid = valid
-            raise
-        finally:
-            self._data.converted = {}
+        pass
 
     def import_data(self, raw_data, recursive=False, **kwargs):
         """
@@ -272,11 +224,7 @@ class Model(object):
         :param raw_data:
             The data to be imported.
         """
-        data = self._convert(raw_data, trusted_data=_dict(self), recursive=recursive, **kwargs)
-        self._data.converted.update(data)
-        if kwargs.get('validate'):
-            self.validate(convert=False)
-        return self
+        pass
 
     def _convert(self, raw_data=None, context=None, **kwargs):
         """
@@ -286,37 +234,11 @@ class Model(object):
         :param raw_data:
             New data to be imported and converted
         """
-        raw_data = _dict(raw_data) if raw_data else self._data.converted
-        kwargs['trusted_data'] = kwargs.get('trusted_data') or {}
-        kwargs['convert'] = getattr(context, 'convert', kwargs.get('convert', True))
-        if self._data.unsafe:
-            self._data.unsafe.update(raw_data)
-            raw_data = self._data.unsafe
-            self._data.unsafe = {}
-            kwargs['convert'] = True
-        should_validate = getattr(context, 'validate', kwargs.get('validate', False))
-        func = validate if should_validate else convert
-        return func(self._schema, self, raw_data=raw_data, oo=True, context=context, **kwargs)
+        pass
 
-    def export(self, field_converter=None, role=None, app_data=None, **kwargs):
-        return export_loop(self._schema, self, field_converter=field_converter,
-                           role=role, app_data=app_data, **kwargs)
 
-    def to_native(self, role=None, app_data=None, **kwargs):
-        return to_native(self._schema, self, role=role, app_data=app_data, **kwargs)
 
-    def to_primitive(self, role=None, app_data=None, **kwargs):
-        return to_primitive(self._schema, self, role=role, app_data=app_data, **kwargs)
 
-    def serialize(self, *args, **kwargs):
-        raw_data = self._data.converted
-        try:
-            self.validate(apply_defaults=True)
-        except DataError:
-            pass
-        data = self.to_primitive(*args, **kwargs)
-        self._data.converted = raw_data
-        return data
 
     def atoms(self):
         """
@@ -324,20 +246,14 @@ class Model(object):
         data that creates a 3-tuple of the field's name, its type instance and
         its value.
         """
-        return atoms(self._schema, self)
+        pass
 
     def __iter__(self):
         return (k for k in self._schema.fields if k in self._data
             and getattr(self._schema.fields[k], 'fset', None) is None)
 
-    def keys(self):
-        return list(iter(self))
 
-    def items(self):
-        return [(k, self._data[k]) for k in self]
 
-    def values(self):
-        return [self._data[k] for k in self]
 
     def get(self, key, default=None):
         return getattr(self, key, default)
@@ -354,8 +270,7 @@ class Model(object):
         :param field_type:
             The type to use for the field.
         """
-        cls._schema.append_field(schema.Field(field_name, field_type))
-        setattr(cls, field_name, FieldDescriptor(field_name))
+        pass
 
     @classmethod
     def get_mock_object(cls, context=None, overrides={}):
@@ -364,21 +279,7 @@ class Model(object):
         :param dict context:
         :param dict overrides: overrides for the model
         """
-        context = Context._make(context)
-        context._setdefault('memo', set())
-        context.memo.add(cls)
-        values = {}
-        for name, field in cls.fields.items():
-            if name in overrides:
-                continue
-            if getattr(field, 'model_class', None) in context.memo:
-                continue
-            try:
-                values[name] = field.mock(context)
-            except MockCreationError as exc:
-                raise MockCreationError('%s: %s' % (name, exc.message))
-        values.update(overrides)
-        return cls(values)
+        pass
 
     def __getitem__(self, name):
         if name in self._schema.fields:
@@ -446,4 +347,4 @@ class Model(object):
             >>> Person({'name': 'Mr. Pink'})
             <Person: Mr. Pink>
         """
-        return None
+        pass

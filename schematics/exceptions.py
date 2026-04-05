@@ -41,42 +41,23 @@ class BaseError(Exception):
         errors = self._freeze(errors)
         super(BaseError, self).__init__(errors)
 
-    @property
-    def errors(self):
-        return self.args[0]
 
     def to_primitive(self):
         """
         converts the errors dict to a primitive representation of dicts,
         list and strings.
         """
-        if not hasattr(self, "_primitive"):
-            self._primitive = self._to_primitive(self.errors)
-        return self._primitive
+        pass
 
     @staticmethod
     def _freeze(obj):
         """ freeze common data structures to something immutable. """
-        if isinstance(obj, dict):
-            return FrozenDict(obj)
-        elif isinstance(obj, list):
-            return FrozenList(obj)
-        else:
-            return obj
+        pass
 
     @classmethod
     def _to_primitive(cls, obj):
         """ recursive to_primitive for basic data types. """
-        if isinstance(obj, string_type):
-            return obj
-        if isinstance(obj, Sequence):
-            return [cls._to_primitive(e) for e in obj]
-        elif isinstance(obj, Mapping):
-            return dict(
-                (k, cls._to_primitive(v)) for k, v in obj.items()
-            )
-        else:
-            return str(obj)
+        pass
 
     def __str__(self):
         return json.dumps(self.to_primitive())
@@ -119,13 +100,6 @@ class ErrorMessage(object):
         else:
             return '%s' % self.summary
 
-    def _info_as_str(self):
-        if isinstance(self.info, int):
-            return str(self.info)
-        elif isinstance(self.info, string_type):
-            return '"%s"' % self.info
-        else:
-            return str(self.info)
 
     def __eq__(self, other):
         if isinstance(other, ErrorMessage):

@@ -43,37 +43,6 @@ class EnumType(BaseType):
         self._use_values = use_values
         super(EnumType, self).__init__(**kwargs)
 
-    def to_native(self, value, context=None):
-        if isinstance(value, self._enum_class):
-            return value
-        else:
-            by_name = self._find_by_name(value)
-            if by_name is not None:
-                return by_name
-            by_value = self._find_by_value(value)
-            if by_value is not None:
-                return by_value
-        raise ConversionError(self.messages['convert'].format(value, self._enum_class))
 
-    def _find_by_name(self, value):
-        if isinstance(value, string_type):
-            try:
-                return self._enum_class[value]
-            except KeyError:
-                return None
 
-    def _find_by_value(self, value):
-        if not self._use_values:
-            return None
-        for member in self._enum_class:
-            if member.value == value:
-                return member
 
-    def to_primitive(self, value, context=None):
-        if isinstance(value, Enum):
-            if self._use_values:
-                return value.value
-            else:
-                return value.name
-        else:
-            return str(value)

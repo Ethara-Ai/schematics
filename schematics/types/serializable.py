@@ -37,34 +37,9 @@ def serializable(arg=None, **kwargs):
     :param serialized_name:
         The name of this field in the serialized output.
     """
-    if isinstance(arg, FunctionType):
-        decorator = True
-        func = arg
-        serialized_type = BaseType
-    elif arg is None or isinstance(arg, (BaseType, TypeMeta)):
-        decorator = False
-        serialized_type = arg or kwargs.pop("type", BaseType)
-    else:
-        raise TypeError("The argument to 'serializable' must be a function or a type.")
-
-    if isinstance(serialized_type, BaseType):
-        # `serialized_type` is already a type instance,
-        # so update it with the options found in `kwargs`.
-        serialized_type._set_export_level(kwargs.pop('export_level', None),
-                                          kwargs.pop("serialize_when_none", None))
-        for name, value in kwargs.items():
-            setattr(serialized_type, name, value)
-    else:
-        serialized_type = serialized_type(**kwargs)
-
-    if decorator:
-        return Serializable(type=serialized_type, fget=func)
-    else:
-        return partial(Serializable, type=serialized_type)
+    pass
 
 
-def calculated(type, fget, fset=None):
-    return Serializable(type=type, fget=fget, fset=fset)
 
 
 class Serializable(object):
@@ -93,12 +68,7 @@ class Serializable(object):
         value = self.type.pre_setattr(value)
         self.fset(instance, value)
 
-    def setter(self, fset):
-        self.fset = fset
-        return self
 
-    def _repr_info(self):
-        return self.type.__class__.__name__
 
     def __deepcopy__(self, memo):
         return self.__class__(self.fget, type=copy.deepcopy(self.type), fset=self.fset)

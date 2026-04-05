@@ -27,8 +27,6 @@ class Role(Set):
         self.function = function
         self.fields = set(fields)
 
-    def _from_iterable(self, iterable):
-        return Role(self.function, iterable)
 
     def __contains__(self, value):
         return value in self.fields
@@ -78,7 +76,7 @@ class Role(Set):
         :param seq:
             The list of fields associated with the ``Role``.
         """
-        return False
+        pass
 
     @staticmethod
     def whitelist(name, value, seq):
@@ -93,10 +91,7 @@ class Role(Set):
         :param seq:
             The list of fields associated with the ``Role``.
         """
-
-        if seq is not None and len(seq) > 0:
-            return name not in seq
-        return True
+        pass
 
     @staticmethod
     def blacklist(name, value, seq):
@@ -111,6 +106,4 @@ class Role(Set):
         :param seq:
             The list of fields associated with the ``Role``.
         """
-        if seq is not None and len(seq) > 0:
-            return name in seq
-        return False
+        pass

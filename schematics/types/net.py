@@ -56,16 +56,8 @@ class IPAddressType(StringType):
     VERSION = None
     REGEX = re.compile('^%s|%s$' % (IPV4, IPV6), re.I + re.X)
 
-    @classmethod
-    def valid_ip(cls, value):
-        return bool(cls.REGEX.match(value))
 
-    def validate_(self, value, context=None):
-        if not self.valid_ip(value):
-            raise ValidationError(_('Invalid IP%s address') % (self.VERSION or ''))
 
-    def _mock(self, context=None):
-        return random.choice([IPv4Type, IPv6Type])(required=self.required).mock()
 
 
 class IPv4Type(IPAddressType):
@@ -74,8 +66,6 @@ class IPv4Type(IPAddressType):
     VERSION = 'v4'
     REGEX = re.compile('^%s$' % IPV4, re.I + re.X)
 
-    def _mock(self, context=None):
-        return '.'.join(str(random.randrange(256)) for _ in range(4))
 
 
 class IPv6Type(IPAddressType):
@@ -84,10 +74,6 @@ class IPv6Type(IPAddressType):
     VERSION = 'v6'
     REGEX = re.compile(r'^%s$' % IPV6, re.I + re.X)
 
-    def _mock(self, context=None):
-        return '2001:db8:' + ':'.join(
-            '%x' % (random.randrange(1 << 16)) for _ in range(6)
-        )
 
 
 ### MAC address
@@ -105,16 +91,8 @@ class MACAddressType(StringType):
                          )
                          """, re.I + re.X)
 
-    def _mock(self, context=None):
-        return ':'.join('%02x' % (random.randrange(256)) for _ in range(6))
 
-    def validate_(self, value, context=None):
-        if not bool(self.REGEX.match(value)):
-            raise ValidationError(_('Invalid MAC address'))
 
-    def to_primitive(self, value, context=None):
-        value = value.replace(':', '').replace('.', '').replace('-', '')
-        return ':'.join(value[i:i+2] for i in range(0, len(value), 2))
 
 
 ### URI patterns
@@ -191,69 +169,8 @@ class URLType(StringType):
         self.verify_exists = verify_exists
         super(URLType, self).__init__(**kwargs)
 
-    def _mock(self, context=None):
-        return fill_template('http://a%s.ZZ', self.min_length, self.max_length)
 
-    def valid_url(self, value):
-        match = self.URL_REGEX.match(value)
-        if not match:
-            return False
-        url = match.groupdict()
 
-        if url['scheme'].lower() not in self.schemes:
-            return False
-        if url['host6']:
-            if IPv6Type.valid_ip(url['host6']):
-                return url
-            else:
-                return False
-        if url['host4']:
-            return url
-
-        try:
-            hostname = url['hostn'].encode('ascii').decode('ascii')
-        except UnicodeError:
-            try:
-                hostname = url['hostn'].encode('idna').decode('ascii')
-            except UnicodeError:
-                return False
-
-        if hostname[-1] == '.':
-            hostname = hostname[:-1]
-        if len(hostname) > 253:
-            return False
-
-        labels = hostname.split('.')
-        for label in labels:
-            if not 0 < len(label) < 64:
-                return False
-            if '-' in (label[0], label[-1]):
-                return False
-        if self.fqdn:
-            if len(labels) == 1 \
-              or not self.TLD_REGEX.match(labels[-1]):
-                return False
-
-        url['hostn_enc'] = hostname
-
-        return url
-
-    def validate_(self, value, context=None):
-        url = self.valid_url(value)
-        if not url:
-            raise StopValidationError(self.messages['invalid_url'])
-        if self.verify_exists:
-            url_string = urlquote(urlunsplit((
-                url['scheme'],
-                (url['host6'] or url['host4'] or url['hostn_enc']) + ':' + (url['port'] or ''),
-                url['path'],
-                url['query'],
-                url['frag'])
-                ).encode('utf-8'), safe=VALID_CHAR_STRING)
-            try:
-                urlopen(url_string)
-            except URLError:
-                raise StopValidationError(self.messages['not_found'])
 
 
 class EmailType(StringType):
@@ -275,13 +192,7 @@ class EmailType(StringType):
         },
         re.I + re.X)
 
-    def _mock(self, context=None):
-        return fill_template('%s@example.com', self.min_length,
-                             self.max_length)
 
-    def validate_email(self, value, context=None):
-        if not EmailType.EMAIL_REGEX.match(value):
-            raise StopValidationError(self.messages['email'])
 
 
 if PY2:

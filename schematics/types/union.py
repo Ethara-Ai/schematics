@@ -26,8 +26,6 @@ def _valid_init_args(type_):
             break
     return args
 
-def _filter_kwargs(valid_args, kwargs):
-    return dict((k, v) for k, v in kwargs.items() if k in valid_args)
 
 
 class UnionType(BaseType):
@@ -57,48 +55,12 @@ class UnionType(BaseType):
 
         super(UnionType, self).__init__(**_filter_kwargs(self._baseclass_args, kwargs))
 
-    def resolve(self, value, context):
-        for field in self._types.values():
-            try:
-                value = field.convert(value, context)
-            except ConversionError:
-                pass
-            else:
-                return field, value
-        return None
 
-    def _resolve(self, value, context):
-        response = self.resolve(value, context)
-        if isinstance(response, type):
-            field = self._types[response]
-            try:
-                response = field, field.convert(value, context)
-            except ConversionError:
-                pass
-        if isinstance(response, tuple):
-            return response
-        raise ConversionError(self.messages['convert'].format(value, self.typenames))
 
-    def convert(self, value, context=None):
-        context = context or get_import_context()
-        field, native_value = self._resolve(value, context)
-        return native_value
 
-    def validate(self, value, context=None):
-        field, _ = self._resolve(value, context)
-        return field.validate(value, context)
 
-    def _export(self, value, format, context=None):
-        field, _ = self._resolve(value, context)
-        return field._export(value, format, context)
 
-    def to_native(self, value, context=None):
-        field, _ = self._resolve(value, context)
-        return field.to_native(value, context)
 
-    def to_primitive(self, value, context=None):
-        field, _ = self._resolve(value, context)
-        return field.to_primitive(value, context)
 
 
 if PY2:

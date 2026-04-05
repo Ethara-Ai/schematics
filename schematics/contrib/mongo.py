@@ -31,16 +31,7 @@ class ObjectIdType(BaseType):
         self.auto_fill = auto_fill
         super(ObjectIdType, self).__init__(**kwargs)
 
-    def to_native(self, value, context=None):
-        if not isinstance(value, bson.objectid.ObjectId):
-            try:
-                value = bson.objectid.ObjectId(str(value))
-            except bson.objectid.InvalidId:
-                raise ConversionError(self.messages['convert'])
-        return value
 
-    def to_primitive(self, value, context=None):
-        return str(value)
 
 if PY2:
     # Python 2 names cannot be unicode

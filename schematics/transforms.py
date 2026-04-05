@@ -60,122 +60,7 @@ def import_loop(schema, mutable, raw_data=None, field_converter=None, trusted_da
         The context object is created upon the initial invocation of ``import_loop``
         and is then propagated through the entire process.
     """
-    if raw_data is None:
-        raw_data = mutable
-    got_data = raw_data is not None
-
-    context = Context._make(context)
-    try:
-        context.initialized
-    except:
-        if type(field_converter) is types.FunctionType:
-            field_converter = BasicConverter(field_converter)
-        context._setdefaults({
-            'initialized': True,
-            'field_converter': field_converter,
-            'trusted_data': trusted_data or {},
-            'mapping': mapping or {},
-            'partial': partial,
-            'strict': strict,
-            'init_values': init_values,
-            'apply_defaults': apply_defaults,
-            'convert': convert,
-            'validate': validate,
-            'new': new,
-            'oo': oo,
-            'recursive': recursive,
-            'app_data': app_data if app_data is not None else {}
-        })
-
-    raw_data = context.field_converter.pre(schema, raw_data, context)
-
-    _field_converter = context.field_converter
-    _model_mapping = context.mapping.get('model_mapping')
-
-    data = dict(context.trusted_data) if context.trusted_data else {}
-    errors = {}
-
-    if got_data and context.validate:
-        errors = _mutate(schema, mutable, raw_data, context)
-
-    if got_data:
-        # Determine all acceptable field input names
-        all_fields = schema._valid_input_keys
-        if context.mapping:
-            mapped_keys = (set(itertools.chain(*(
-                          listify(input_keys) for target_key, input_keys in context.mapping.items()
-                          if target_key != 'model_mapping'))))
-            all_fields = all_fields | mapped_keys
-        if context.strict:
-            # Check for rogues if strict is set
-            rogue_fields = set(raw_data) - all_fields
-            if rogue_fields:
-                for field in rogue_fields:
-                    errors[field] = 'Rogue field'
-
-    atoms_filter = None
-    if not context.validate:
-        # optimization: convert without validate doesn't require to touch setters
-        atoms_filter = atom_filter.not_setter
-    for field_name, field, value in atoms(schema, raw_data, filter=atoms_filter):
-        serialized_field_name = field.serialized_name or field_name
-
-        if got_data and value is Undefined:
-            for key in field.get_input_keys(context.mapping):
-                if key and key != field_name and key in raw_data:
-                    value = raw_data[key]
-                    break
-
-        if value is Undefined:
-            if field_name in data:
-                continue
-            if context.apply_defaults:
-                value = field.default
-        if value is Undefined and context.init_values:
-            value = None
-
-        if got_data:
-            if field.is_compound:
-                if context.trusted_data and context.recursive:
-                    td = context.trusted_data.get(field_name)
-                    if not all(hasattr(td, attr) for attr in ('keys', '__getitem__')):
-                        td = {field_name: td}
-                else:
-                    td = {}
-                if _model_mapping:
-                    submap = _model_mapping.get(field_name)
-                else:
-                    submap = {}
-                field_context = context._branch(trusted_data=td, mapping=submap)
-            else:
-                field_context = context
-            try:
-                value = _field_converter(field, value, field_context)
-            except (FieldError, CompoundError) as exc:
-                errors[serialized_field_name] = exc
-                if context.apply_defaults:
-                    value = field.default
-                    if value is not Undefined:
-                        data[field_name] = value
-                if isinstance(exc, DataError):
-                    data[field_name] = exc.partial_data
-                continue
-
-        if value is Undefined:
-            continue
-
-        data[field_name] = value
-
-    if not context.validate:
-        for field_name, field, value in atoms(schema, raw_data, filter=atom_filter.has_setter):
-            data[field_name] = value
-
-    if errors:
-        raise DataError(errors, data)
-
-    data = context.field_converter.post(schema, data, context)
-
-    return data
+    pass
 
 
 def _mutate(schema, mutable, raw_data, context):
@@ -183,21 +68,7 @@ def _mutate(schema, mutable, raw_data, context):
     Mutates the converted data before validation. Allows Schema fields to modify
     and create data values on mutable.
     """
-    errors = {}
-    for field_name, field, value in atoms(schema, raw_data, filter=atom_filter.has_setter):
-        if value is Undefined:
-            continue
-        try:
-            value = context.field_converter(field, value, context)
-            field.__set__(mutable, value)
-        except (FieldError, CompoundError) as exc:
-            serialized_field_name = field.serialized_name or field_name
-            errors[serialized_field_name] = exc
-            continue
-        except AttributeError:
-            pass
-    raw_data.update((key, mutable[key]) for key in mutable)
-    return errors
+    pass
 
 
 def export_loop(schema, instance_or_dict, field_converter=None, role=None, raise_error_on_role=True,
@@ -229,71 +100,7 @@ def export_loop(schema, instance_or_dict, field_converter=None, role=None, raise
         The context object is created upon the initial invocation of ``import_loop``
         and is then propagated through the entire process.
     """
-    context = Context._make(context)
-    try:
-        context.initialized
-    except:
-        if type(field_converter) is types.FunctionType:
-            field_converter = BasicConverter(field_converter)
-        context._setdefaults({
-            'initialized': True,
-            'field_converter': field_converter,
-            'role': role,
-            'raise_error_on_role': raise_error_on_role,
-            'export_level': export_level,
-            'app_data': app_data if app_data is not None else {}
-        })
-
-    instance_or_dict = context.field_converter.pre(schema, instance_or_dict, context)
-
-    if schema._options.export_order:
-        data = OrderedDict()
-    else:
-        data = {}
-
-    filter_func = (context.role if callable(context.role) else
-        schema._options.roles.get(context.role))
-    if filter_func is None:
-        if context.role and context.raise_error_on_role:
-            error_msg = '%s Model has no role "%s"'
-            raise ValueError(error_msg % (schema.__name__, context.role))
-        else:
-            filter_func = schema._options.roles.get("default")
-
-    _field_converter = context.field_converter
-
-    for field_name, field, value in atoms(schema, instance_or_dict):
-        serialized_name = field.serialized_name or field_name
-
-        if filter_func is not None and filter_func(field_name, value):
-            continue
-
-        _export_level = field.get_export_level(context)
-
-        if _export_level == DROP:
-            continue
-
-        elif value is not None and value is not Undefined:
-            value = _field_converter(field, value, context)
-
-        if value is Undefined:
-            if _export_level <= DEFAULT:
-                continue
-        elif value is None:
-            if _export_level <= NOT_NONE:
-                continue
-        elif field.is_compound and len(value) == 0:
-            if _export_level <= NONEMPTY:
-                continue
-
-        if value is Undefined:
-            value = None
-
-        data[serialized_name] = value
-
-    data = context.field_converter.post(schema, data, context)
-
-    return data
+    pass
 
 
 ###
@@ -306,7 +113,7 @@ def wholelist(*field_list):
     Returns a function that evicts nothing. Exists mainly to be an explicit
     allowance of all fields instead of a using an empty blacklist.
     """
-    return Role(Role.wholelist, field_list)
+    pass
 
 
 def whitelist(*field_list):
@@ -316,7 +123,7 @@ def whitelist(*field_list):
 
     A whitelist is a list of fields explicitly named that are allowed.
     """
-    return Role(Role.whitelist, field_list)
+    pass
 
 
 def blacklist(*field_list):
@@ -326,7 +133,7 @@ def blacklist(*field_list):
 
     A blacklist is a list of fields explicitly named that are not allowed.
     """
-    return Role(Role.blacklist, field_list)
+    pass
 
 
 ###
@@ -339,11 +146,7 @@ class Converter(object):
     def __call__(self, field, value, context):
         raise NotImplementedError
 
-    def pre(self, model_class, instance_or_dict, context):
-        return instance_or_dict
 
-    def post(self, model_class, data, context):
-        return data
 
 
 class BasicConverter(Converter):
@@ -360,14 +163,8 @@ class BasicConverter(Converter):
 ###
 
 
-@BasicConverter
-def to_native_converter(field, value, context):
-    return field.export(value, NATIVE, context)
 
 
-@BasicConverter
-def to_primitive_converter(field, value, context):
-    return field.export(value, PRIMITIVE, context)
 
 
 ###
@@ -375,20 +172,8 @@ def to_primitive_converter(field, value, context):
 ###
 
 
-@BasicConverter
-def import_converter(field, value, context):
-    field.check_required(value, context)
-    if value is None or value is Undefined:
-        return value
-    return field.convert(value, context)
 
 
-@BasicConverter
-def validation_converter(field, value, context):
-    field.check_required(value, context)
-    if value is None or value is Undefined:
-        return value
-    return field.validate(value, context)
 
 
 ###
@@ -396,27 +181,8 @@ def validation_converter(field, value, context):
 ###
 
 
-def get_import_context(field_converter=import_converter, **options):
-    import_options = {
-        'field_converter': field_converter,
-        'partial': False,
-        'strict': False,
-        'convert': True,
-        'validate': False,
-        'new': False,
-        'oo': False
-    }
-    import_options.update(options)
-    return Context(**import_options)
 
 
-def get_export_context(field_converter=to_native_converter, **options):
-    export_options = {
-        'field_converter': field_converter,
-        'export_level': None
-    }
-    export_options.update(options)
-    return Context(**export_options)
 
 
 ###
@@ -424,13 +190,7 @@ def get_export_context(field_converter=to_native_converter, **options):
 ###
 
 
-def convert(cls, mutable, raw_data=None, **kwargs):
-    return import_loop(cls, mutable, raw_data, import_converter, **kwargs)
 
 
-def to_native(cls, instance_or_dict, **kwargs):
-    return export_loop(cls, instance_or_dict, to_native_converter, **kwargs)
 
 
-def to_primitive(cls, instance_or_dict, **kwargs):
-    return export_loop(cls, instance_or_dict, to_primitive_converter, **kwargs)

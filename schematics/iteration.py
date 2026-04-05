@@ -49,39 +49,10 @@ def atoms(schema, mapping, keys=tuple(Atom._fields), filter=None):
 
     :rtype: Iterable[Atom]
     """
-    if not set(keys).issubset(Atom._fields):
-        raise TypeError('invalid key specified')
-
-    has_name = 'name' in keys
-    has_field = 'field' in keys
-    has_value = (mapping is not None) and ('value' in keys)
-
-    for field_name, field in iteritems(schema.fields):
-        value = Undefined
-
-        if has_value:
-            try:
-                value = mapping[field_name]
-            except Exception:
-                value = Undefined
-
-        atom_tuple = Atom(
-            name=field_name if has_name else None,
-            field=field if has_field else None,
-            value=value)
-        if filter is None:
-            yield atom_tuple
-        elif filter(atom_tuple):
-            yield atom_tuple
+    pass
 
 
 class atom_filter:
     """Group for the default filter functions."""
 
-    @staticmethod
-    def has_setter(atom):
-        return getattr(atom.field, 'fset', None) is not None
 
-    @staticmethod
-    def not_setter(atom):
-        return not atom_filter.has_setter(atom)

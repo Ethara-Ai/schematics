@@ -53,8 +53,6 @@ class DataObject(object):
     def __repr__(self):
         return self.__class__.__name__ + '(%s)' % repr(self.__dict__)
 
-    def _copy(self):
-        return self.__class__(self)
 
     __copy__ = _copy
 
@@ -64,24 +62,8 @@ class DataObject(object):
     def __iter__(self):
         return iter(self.__dict__.items())
 
-    def _update(self, source=None, **kwargs):
-        if isinstance(source, DataObject):
-            source = source.__dict__
-        self.__dict__.update(source, **kwargs)
 
-    def _setdefaults(self, source):
-        if isinstance(source, dict):
-            source = source.items()
-        for name, value in source:
-            self._setdefault(name, value)
-        return self
 
-    def _to_dict(self):
-        d = dict(self.__dict__)
-        for k, v in d.items():
-            if isinstance(v, DataObject):
-                d[k] = v._to_dict()
-        return d
 
     def __setitem__(self, key, value): self.__dict__[key] = value
     def __getitem__(self, key): return self.__dict__[key]
@@ -89,12 +71,6 @@ class DataObject(object):
     def __len__(self): return len(self.__dict__)
     def __contains__(self, key): return key in self.__dict__
 
-    def _clear(self): return self.__dict__.clear()
-    def _get(self, *args): return self.__dict__.get(*args)
-    def _items(self): return self.__dict__.items()
-    def _keys(self): return self.__dict__.keys()
-    def _pop(self, *args): return self.__dict__.pop(*args)
-    def _setdefault(self, *args): return self.__dict__.setdefault(*args)
 
 
 
@@ -109,42 +85,14 @@ class Context(DataObject):
             if unknowns:
                 raise ValueError('Unexpected field names: %r' % unknowns)
 
-    @classmethod
-    def _new(cls, *args, **kwargs):
-        if len(args) > len(cls._fields):
-            raise TypeError('Too many positional arguments')
-        return cls(zip(cls._fields, args), **kwargs)
 
-    @classmethod
-    def _make(cls, obj):
-        if obj is None:
-            return cls()
-        elif isinstance(obj, cls):
-            return obj
-        else:
-            return cls(obj)
 
     def __setattr__(self, name, value):
         if name in self:
             raise TypeError("Field '{0}' already set".format(name))
         super(Context, self).__setattr__(name, value)
 
-    def _branch(self, **kwargs):
-        if not kwargs:
-            return self
-        items = dict(((k, v) for k, v in kwargs.items() if v is not None and v != self[k]))
-        if items:
-            return self.__class__(self, **items)
-        else:
-            return self
 
-    def _setdefaults(self, source):
-        if not isinstance(source, dict):
-            source = source.__dict__
-        new_values = source.copy()
-        new_values.update(self.__dict__)
-        self.__dict__.update(new_values)
-        return self
 
     def __bool__(self):
         return True
@@ -212,7 +160,7 @@ except ImportError:
         @classmethod
         def fromkeys(cls, iterable, *args):
             'Create a ChainMap with a single dict created from the iterable.'
-            return cls(dict.fromkeys(iterable, *args))
+            pass
 
         def copy(self):
             'New ChainMap or subclass with a new copy of maps[0] and refs to maps[1:]'
@@ -224,14 +172,12 @@ except ImportError:
             '''New ChainMap with a new map followed by all previous maps.
             If no map is provided, an empty dict is used.
             '''
-            if m is None:
-                m = {}
-            return self.__class__(m, *self.maps)
+            pass
 
         @property
         def parents(self):                          # like Django's Context.pop()
             'New ChainMap from maps[1:].'
-            return self.__class__(*self.maps[1:])
+            pass
 
         def __setitem__(self, key, value):
             self.maps[0][key] = value
@@ -244,21 +190,15 @@ except ImportError:
 
         def popitem(self):
             'Remove and return an item pair from maps[0]. Raise KeyError is maps[0] is empty.'
-            try:
-                return self.maps[0].popitem()
-            except KeyError:
-                raise KeyError('No keys found in the first mapping.')
+            pass
 
         def pop(self, key, *args):
             'Remove *key* from maps[0] and return its value. Raise KeyError if *key* not in maps[0].'
-            try:
-                return self.maps[0].pop(key, *args)
-            except KeyError:
-                raise KeyError('Key not found in the first mapping: {!r}'.format(key))
+            pass
 
         def clear(self):
             'Clear maps[0], leaving maps[1:] intact.'
-            self.maps[0].clear()
+            pass
 
 try:
     from types import MappingProxyType
